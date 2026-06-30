@@ -26,21 +26,26 @@ function App() {
   const cookies = new Cookies();
 
   useEffect(() => {
-    if (userId === '') {
+    const token = cookies.get('TOKEN');
+
+    if (userId === '' && token) {
       axios.get('/validate')
       .then((result) => {
         setUserId(result.data.userId);
-        if (result.is_driver) {
+        if (result.data.is_driver) {
           navigate('/driverview');
         } else {
           navigate('/riderview');
         }
       })
       .catch((err) => {
-        console.log('Please register or login.');
+        // 401 is expected when no auth token is present.
+        if (err?.response?.status !== 401) {
+          console.log('Validate request failed:', err);
+        }
       });
     }
-  });
+  }, [userId, navigate]);
 
   const authenticate = (email, pass) => {
     axios.post('/login', {email, pass})
@@ -49,7 +54,7 @@ function App() {
       cookies.set('TOKEN', result.data.token, {
         path: "/",
       });
-      if (result.is_driver) {
+      if (result.data.is_driver) {
         navigate('/driverview');
       } else {
         navigate('/riderview');

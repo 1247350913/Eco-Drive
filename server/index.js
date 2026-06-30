@@ -1,6 +1,8 @@
 /* eslint-disable no-unused-vars */
 require('dotenv').config();
 const path = require('path');
+const net = require('net');
+const { exec } = require('child_process');
 const express = require('express');
 const app = express();
 const dotenv = require('dotenv');
@@ -25,6 +27,7 @@ const { getRiderArray, addDriversRoute, removeRiderFromRiderArray} = require ('.
 const { postReviewHandler } = require('../database/controllers/reviews.js');
 const { postReportHandler } = require('../database/controllers/report.js');
 const { register, login, validate, sendMail, changePassword, uniqueEmailCheck } = require('../database/controllers/authentication.js');
+const { avatarUploadMiddleware, uploadMyAvatar, resetMyAvatar } = require('../database/controllers/avatar.js');
 const { updateDriverProfile, updateRiderProfile, getUserInfo } = require('../database/controllers/userProfile.js')
 const { getDriverView, getRiderView, postDriverRoute, postRiderRoute, postDriverLicense, removeIdOffRiderListOfDriver, postDefaultRiderRoute, postDefaultDriverRoute } = require('../database/controllers/defaultviews.js')
 
@@ -110,6 +113,8 @@ app.get('/validate', validate);
 app.post('/sendMail', sendMail);
 app.put('/change-password', changePassword);
 app.get('/unique-email-check', uniqueEmailCheck);
+app.post('/api/users/me/avatar', avatarUploadMiddleware.single('avatar'), uploadMyAvatar);
+app.delete('/api/users/me/avatar', resetMyAvatar);
 
 // ---- Default Driver & Rider view routes  ---- //
 app.get('/getdriverview', function(req, res) {
@@ -374,23 +379,93 @@ app.get('*', function(req, res) {
     }
   })
 });
+
+
 // ---- Set Port and Listen For Requests ---- //
 
-// const server = app.listen(port, () => {
-//   console.log(`listening on port ${port}`);
-// });
+const port = Number(process.env.PORT) || 8085;
+const isDevMode = process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test';
 
-const port = 8080;
+const openInChrome = (url) => {
+  if (process.env.AUTO_OPEN_BROWSER !== 'true') {
+    return;
+  }
 
-// const server = app.listen(port, () => {
-//   console.log(`listening on port ${port}, on this path ${path.join(__dirname, '../client/dist')}`);
-// });
+  const openTarget = process.env.AUTO_OPEN_TARGET || 'tab';
+  const useMobileWindow = process.env.AUTO_OPEN_MOBILE === 'true' || openTarget === 'mobile-window';
+  const chromeWindowSize = process.env.CHROME_WINDOW_SIZE || '430,932';
+  const chromeArgs = useMobileWindow ? `--new-window --window-size=${chromeWindowSize}` : '';
+
+  let command = '';
+  if (process.platform === 'win32') {
+    command = chromeArgs
+      ? `start "" chrome ${chromeArgs} "${url}"`
+      : `start "" chrome "${url}"`;
+  } else if (process.platform === 'darwin') {
+    command = chromeArgs
+      ? `open -na "Google Chrome" --args ${chromeArgs} "${url}"`
+      : `open -a "Google Chrome" "${url}"`;
+  } else {
+    command = chromeArgs
+      ? `google-chrome ${chromeArgs} "${url}" || chromium-browser ${chromeArgs} "${url}" || xdg-open "${url}"`
+      : `google-chrome "${url}" || chromium-browser "${url}" || xdg-open "${url}"`;
+  }
+
+  exec(command, { shell: true }, (err) => {
+    if (err) {
+      console.log('Auto-open browser skipped. Could not launch Chrome.');
+    }
+  });
+};
+
+const findOpenPort = (startPort, maxAttempts = 20) => {
+  return new Promise((resolve, reject) => {
+    let currentPort = startPort;
+    let attempts = 0;
+
+    const tryPort = () => {
+      const tester = net.createServer();
+
+      tester.once('error', (err) => {
+        tester.close();
+        if (err.code === 'EADDRINUSE' && attempts < maxAttempts) {
+          attempts += 1;
+          currentPort += 1;
+          return tryPort();
+        }
+        reject(err);
+      });
+
+      tester.once('listening', () => {
+        tester.close(() => resolve(currentPort));
+      });
+
+      tester.listen(currentPort);
+    };
+
+    tryPort();
+  });
+};
+
 
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(port, () => {console.log(`Listening on port ${port}`)});
+  const targetPortPromise = isDevMode ? Promise.resolve(port) : findOpenPort(port);
+
+  targetPortPromise
+    .then((openPort) => {
+      if (!isDevMode && openPort !== port) {
+        console.log(`Port ${port} is in use. Switched to ${openPort}.`);
+      }
+      app.listen(openPort, () => {
+        console.log(`Listening on port ${openPort}`);
+        openInChrome(`http://localhost:${openPort}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Unable to find an open port:', err);
+      process.exit(1);
+    });
 } else {
   const server = app.listen(port, () => {console.log(`Listening on port ${port}`)});
   module.exports = server;
 }
-
-// module.exports = server;

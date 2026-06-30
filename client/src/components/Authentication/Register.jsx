@@ -14,7 +14,7 @@ export default function Register(props) {
   const [license_plate, setlicensePlate] = useState('');
   const [driverCheck, setDriverCheck] = useState(false);
   const [avatarCheck, setAvatar] = useState(false);
-  const [avatar, setAvatarValue] = useState('');
+  const [avatar, setAvatarValue] = useState(null);
   const [tosCheck, setTosCheck] = useState(false);
   const [age, setAge] = useState(false);
   const [nameCheck, setNameCheck] = useState(false);
@@ -280,7 +280,15 @@ export default function Register(props) {
         </div>
       </div>}
         {avatarCheck === true &&
-          <AvatarSelect state={avatar} setState={setAvatarValue} setAvatar ={setAvatar} setDriverCheck={setDriverCheck} handleSubmit={handleSubmit}/>}
+          <AvatarSelect
+            state={avatar}
+            setState={setAvatarValue}
+            setAvatar={setAvatar}
+            setDriverCheck={setDriverCheck}
+            handleSubmit={handleSubmit}
+            fullName={full_name}
+            email={email}
+          />}
   </div>
   )
 };

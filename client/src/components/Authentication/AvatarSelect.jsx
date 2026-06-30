@@ -1,49 +1,65 @@
 import React, { useState, useEffect } from "react";
-import { Link } from 'react-router-dom';
-import { useNavigate } from "react-router-dom";
-import axios from 'axios';
 
-const headers = {
-  'Authorization': process.env.UNSPLASH
+const DICEBEAR_STYLES = ['thumbs', 'initials'];
+
+const makeDefaultAvatarUrl = (style, seed) => {
+  return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}`;
 };
 
-export default function AvatarSelect(props) {
+const buildAvatarOptions = (seedBase, nonce = 0) => {
+  const safeSeedBase = seedBase || 'ecodrive-user';
+  const options = [];
 
-  const [photos, setPhotos] = useState(null);
-  const [photos2, setPhotos2] = useState(null);
-  const [selected, setSelected] = useState('');
-
-  useEffect(() => {
-    if (photos === null) {
-      axios.get('https://api.unsplash.com/photos/random?query=ecology&count=10', {headers: headers})
-      .then((response) => {
-        setPhotos(response.data.slice(2,5));
-        setPhotos2(response.data.slice(6,9));
-        setSelected(response.data.slice(2,3)[0].urls.small);
-      })
-      .catch(function (error) {
-        console.log(error);
+  DICEBEAR_STYLES.forEach((style) => {
+    for (let i = 0; i < 3; i += 1) {
+      const seed = `${safeSeedBase}-${style}-${nonce}-${i}`;
+      options.push({
+        type: 'default',
+        style,
+        seed,
+        url: makeDefaultAvatarUrl(style, seed),
       });
     }
   });
 
+  return options;
+};
+
+export default function AvatarSelect(props) {
+
+  const [nonce, setNonce] = useState(0);
+  const [options, setOptions] = useState([]);
+  const [selected, setSelected] = useState('');
+
+  const seedBase = `${props.fullName || 'user'}-${props.email || 'guest'}`.toLowerCase();
+
+  useEffect(() => {
+    const nextOptions = buildAvatarOptions(seedBase, nonce);
+    setOptions(nextOptions);
+
+    if (nextOptions.length > 0) {
+      setSelected(nextOptions[0].url);
+      props.setState({
+        type: 'default',
+        style: nextOptions[0].style,
+        seed: nextOptions[0].seed,
+      });
+    }
+  }, [seedBase, nonce, props.setState]);
+
   const getPics = (event) => {
     event.preventDefault();
-    axios.get('https://api.unsplash.com/photos/random?query=ecology&count=10', {headers: headers})
-    .then((response) => {
-      setPhotos(response.data.slice(2,5));
-      setPhotos2(response.data.slice(6,9));
-      setSelected(response.data.slice(2,3)[0].urls.small);
-    })
-    .catch(function (error) {
-      console.log(error);
-    });
+    setNonce((prev) => prev + 1);
   }
 
-  const onClick = (event) => {
+  const onClick = (event, option) => {
     event.preventDefault();
-    props.setState(event.target.id);
-    setSelected(event.target.id);
+    props.setState({
+      type: 'default',
+      style: option.style,
+      seed: option.seed,
+    });
+    setSelected(option.url);
   }
 
   const goBack = (event) => {
@@ -52,74 +68,38 @@ export default function AvatarSelect(props) {
     props.setDriverCheck(true);
   }
 
-  // return (
-  //   <div className='avatar-view'>
-  //     <div className='avatar-inner-container'>
-  //       <h2 className='signup-avatar'>Sign Up</h2>
-  //       <h3 className='avatar-sub'>Select a profile picture</h3>
-  //       {photos ? <div className='avatar-container'>
-  //         <div className='inner-avatar-wrapper'>
-  //           {photos.map((photo, index) => (
-  //             <div key={index}>
-  //               <img
-  //                 className={selected === photo.urls.small ? 'selected' : 'avatar-photo'}
-  //                 alt='avatar select'
-  //                 src={photo.urls.small}
-  //                 id={photo.urls.small}
-  //                 onClick={onClick}/>
-  //             </div>))}
-  //         </div>
-  //         <div className='inner-avatar-wrapper'>
-  //           {photos2.map((photo, index) => (
-  //             <div key={index}>
-  //               <img
-  //                 className={props.state === photo.urls.small ? 'selected' : 'avatar-photo'}
-  //                 alt='avatar select'
-  //                 src={photo.urls.small}
-  //                 id={photo.urls.small}
-  //                 onClick={onClick}/>
-  //             </div>))}
-  //         </div>
-  //       </div> : <p className='avatar-container'>Loading...</p>}
-  //     </div>
-  //     <div className='signup-btn-wrapper'>
-  //       <button className='signup-btn' onClick={props.handleSubmit}><span className='sign-up-text'>Sign Up</span></button>
-  //       <button className='back-btn' onClick={goBack}><span className='back-text'>Go Back</span></button>
-  //     </div>
-  //   </div>
-  // );
-
-  if (photos) {
+  if (options.length > 0) {
     return (
       <div className='avatar-view'>
         <div className='avatar-inner-container'>
           <h2 className='signup-avatar'>Sign Up</h2>
           <h3 className='avatar-sub'>Select a profile picture</h3>
+          <p className='avatar-sub'>Defaults are generated with DiceBear.</p>
           <div className='avatar-container'>
             <div className='inner-avatar-wrapper'>
-              {photos.map((photo, index) => (
+              {options.slice(0, 3).map((option, index) => (
                 <div key={index}>
                   <img
-                    className={selected === photo.urls.small ? 'selected' : 'avatar-photo'}
+                    className={selected === option.url ? 'selected' : 'avatar-photo'}
                     alt='avatar select'
-                    src={photo.urls.small}
-                    id={photo.urls.small}
-                    onClick={onClick}/>
+                    src={option.url}
+                    id={option.url}
+                    onClick={(event) => onClick(event, option)}/>
                 </div>))}
             </div>
             <div className='inner-avatar-wrapper'>
-              {photos2.map((photo, index) => (
+              {options.slice(3, 6).map((option, index) => (
                 <div key={index}>
                   <img
-                    className={selected === photo.urls.small ? 'selected' : 'avatar-photo'}
+                    className={selected === option.url ? 'selected' : 'avatar-photo'}
                     alt='avatar select'
-                    src={photo.urls.small}
-                    id={photo.urls.small}
-                    onClick={onClick}/>
+                    src={option.url}
+                    id={option.url}
+                    onClick={(event) => onClick(event, option)}/>
                 </div>))}
             </div>
           </div>
-          <button className='secondary-btn' onClick={getPics}>Refresh Photos</button>
+          <button className='secondary-btn' onClick={getPics}>Refresh Options</button>
         </div>
         <div className='link-frame'>
           <button className='primary-btn' onClick={props.handleSubmit}>Sign Up</button>
@@ -131,56 +111,8 @@ export default function AvatarSelect(props) {
     return (
       <div className='loading-screen'>
         <h2 className='signup-avatar'>Sign Up</h2>
-        <img className='loading-gif' src="https://media.tenor.com/k-wL_qZAELgAAAAi/test.gif" alt="Loading" />
-        <p>Loading photos...</p>
+        <p>Preparing avatar options...</p>
       </div>
     )
   }
 }
-
-// if (photos) {
-//   return (
-//     <div className='avatar-view'>
-//       <div className='avatar-inner-container'>
-//         <h2 className='signup-avatar'>Sign Up</h2>
-//         <h3 className='avatar-sub'>Select a profile picture</h3>
-//         <div className='avatar-container'>
-//           <div className='inner-avatar-wrapper'>
-//             {photos.map((photo, index) => (
-//               <div key={index}>
-//                 <img
-//                   className={selected === photo.urls.small ? 'selected' : 'avatar-photo'}
-//                   alt='avatar select'
-//                   src={photo.urls.small}
-//                   id={photo.urls.small}
-//                   onClick={onClick}/>
-//               </div>))}
-//           </div>
-//           <div className='inner-avatar-wrapper'>
-//             {photos2.map((photo, index) => (
-//               <div key={index}>
-//                 <img
-//                   className={props.state === photo.urls.small ? 'selected' : 'avatar-photo'}
-//                   alt='avatar select'
-//                   src={photo.urls.small}
-//                   id={photo.urls.small}
-//                   onClick={onClick}/>
-//               </div>))}
-//           </div>
-//         </div>
-//       </div>
-//       <div className='link-frame'>
-//         <button className='primary-btn' onClick={props.handleSubmit}>Sign Up</button>
-//         <button className='back-btn' onClick={goBack}><span className='back-text'>Go Back</span></button>
-//       </div>
-//     </div>
-//   )
-// } else {
-//   return (
-//     <div className='loading-screen'>
-//       <h2 className='signup-avatar'>Sign Up</h2>
-//       <img className='loading-gif' src="https://media.tenor.com/k-wL_qZAELgAAAAi/test.gif" alt="Loading" />
-//       <p>Loading photos...</p>
-//     </div>
-//   )
-// }

@@ -4,6 +4,7 @@
   "description": "blue ocean capstone project",
   "main": "index.js",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.840.0",
     "@babel/cli": "^7.20.7",
     "@babel/core": "^7.16.0",
     "@babel/preset-env": "^7.19.3",
@@ -41,6 +42,7 @@
     "jsonwebtoken": "^9.0.0",
     "mongoose": "^6.7.5",
     "msw": "^0.47.4",
+    "multer": "^2.0.2",
     "nodemailer": "^6.9.1",
     "nodemon": "^2.0.20",
     "postcss-flexbugs-fixes": "^5.0.2",
@@ -69,6 +71,7 @@
     "resolve": "^1.20.0",
     "resolve-url-loader": "^4.0.0",
     "sass-loader": "^12.3.0",
+    "sharp": "^0.34.3",
     "spdy": "^4.0.2",
     "style-loader": "^3.3.1",
     "tailwindcss": "^3.0.2",
@@ -92,9 +95,13 @@
   },
   "scripts": {
     "clear_jest": "jest --clearCache",
+    "predev": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"$port=(Get-Content .env | Where-Object { $_ -match '^\\s*PORT\\s*=' } | Select-Object -First 1); if(-not $port){$p=8085}else{$p=[int](($port -split '=',2)[1].Trim())}; $conns=Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue; if($conns){$ids=$conns | Select-Object -ExpandProperty OwningProcess -Unique; foreach($id in $ids){Stop-Process -Id $id -Force -ErrorAction SilentlyContinue}; Write-Host ('Cleared stale process(es) on port ' + $p)} else {Write-Host ('Port ' + $p + ' is free')}\"",
     "start": "webpack --mode=production --node-env=production && node ./server/index.js",
-    "start:dev": "nodemon ./server/index.js",
+    "start:dev": "cross-env AUTO_OPEN_BROWSER=true AUTO_OPEN_TARGET=tab nodemon --watch server --watch database --ignore client/dist --ignore client/compiled ./server/index.js",
+    "start:dev:mobile": "cross-env AUTO_OPEN_BROWSER=true AUTO_OPEN_TARGET=mobile-window CHROME_WINDOW_SIZE=414,896 nodemon --watch server --watch database --ignore client/dist --ignore client/compiled ./server/index.js",
     "build:dev": "webpack --mode=development --watch",
+    "dev": "concurrently -n server,client -c green,blue \"npm run start:dev\" \"npm run build:dev\"",
+    "dev:mobile": "concurrently -n server,client -c green,blue \"npm run start:dev:mobile\" \"npm run build:dev\"",
     "build:prod": "webpack --mode=production --node-env=production",
     "watch": "webpack --watch & nodemon ./server/index.js",
     "test": "jest ./ecodrive.test.js --coverage --forceExit",
@@ -127,6 +134,8 @@
     "@babel/core": "^7.20.12",
     "@babel/preset-env": "^7.20.2",
     "babel-jest": "^29.4.2",
+    "concurrently": "^9.2.1",
+    "cross-env": "^7.0.3",
     "supertest": "^6.3.3"
   }
 }

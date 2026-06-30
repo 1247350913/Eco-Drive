@@ -1,6 +1,6 @@
 const request = require("supertest");
 const mongoose = require('mongoose');
-const server = require("./server/index.js");
+const server = require("../server/index.js");
 
 describe("Test the root path", () => {
   beforeAll(done => {

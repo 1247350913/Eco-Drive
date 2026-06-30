@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/user.js').User;
 const nodemailer = require('nodemailer');
+const { normalizeAvatarMetadata } = require('../utils/avatar.js');
 require("dotenv").config();
 
 module.exports = {
@@ -24,8 +25,10 @@ module.exports = {
         drivers_license: req.body.drivers_license,
         license_plate: req.body.license_plate,
         is_driver: req.body.is_driver,
-        avatar: req.body.avatar
+        is_rider: req.body.is_rider,
       });
+
+      user.avatar = normalizeAvatarMetadata(req.body.avatar, String(user._id));
 
       user
         .save()

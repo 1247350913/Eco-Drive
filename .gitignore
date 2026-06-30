@@ -1,0 +1,8 @@
+# node modules
+node_modules
+
+# Environment variables and local secrets
+.env
+
+# Build artifacts (should not be committed)
+client/dist/

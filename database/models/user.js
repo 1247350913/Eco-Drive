@@ -2,6 +2,7 @@
 /* eslint-disable key-spacing */
 
 const mongoose = require('mongoose');
+const { DEFAULT_AVATAR_STYLE, normalizeAvatarMetadata, resolveAvatarUrl } = require('../utils/avatar.js');
 
 const userSchema = mongoose.Schema({
 
@@ -15,8 +16,27 @@ const userSchema = mongoose.Schema({
   license_plate:    String,
   dob:              String,
   avatar: {
-    type: String,
-    default: 'https://i.pinimg.com/474x/f1/da/a7/f1daa70c9e3343cebd66ac2342d5be3f.jpg'
+    type: {
+      type: String,
+      enum: ['default', 'upload'],
+      default: 'default',
+    },
+    style: {
+      type: String,
+      default: DEFAULT_AVATAR_STYLE,
+    },
+    seed: {
+      type: String,
+      default: '',
+    },
+    url: {
+      type: String,
+      default: '',
+    },
+    updatedAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
   is_driver:        Boolean,
   is_rider:         Boolean,
@@ -186,6 +206,17 @@ const userSchema = mongoose.Schema({
   }
 
 }, { collection: 'user' });
+
+const applyAvatarTransform = (doc, ret) => {
+  const seed = ret._id ? String(ret._id) : undefined;
+  const metadata = normalizeAvatarMetadata(ret.avatar, seed);
+  ret.avatar_meta = metadata;
+  ret.avatar = resolveAvatarUrl(metadata, seed);
+  return ret;
+};
+
+userSchema.set('toJSON', { transform: applyAvatarTransform });
+userSchema.set('toObject', { transform: applyAvatarTransform });
 
 // const userSchema = mongoose.Schema({
 //   full_name: String,

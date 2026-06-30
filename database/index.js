@@ -1,13 +1,7 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
-require('dotenv').config();
 
-const user = process.env.USERNAME;
-const pass = process.env.PASSWORD;
-const cluster = process.env.CLUSTER;
-const dbname = process.env.DBNAME;
-
-const connectStr = `mongodb+srv://${user}:${pass}@${cluster}.mongodb.net/${dbname}?retryWrites=true&w=majority`
+const connectStr = process.env.MONGODB_URI;
 
 // Clear Warning
 mongoose.set('strictQuery', true);
